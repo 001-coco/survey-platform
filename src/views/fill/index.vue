@@ -1,7 +1,9 @@
 <template>
   <div class="fill">
-    <div v-loading="loading" class="fill__card">
-      <template v-if="survey">
+    <div class="fill__card">
+      <el-skeleton v-if="loading" :rows="6" animated />
+
+      <template v-else-if="survey">
         <h1 class="fill__title">{{ survey.title }}</h1>
         <p v-if="survey.desc" class="fill__desc">{{ survey.desc }}</p>
 
@@ -13,7 +15,7 @@
         </div>
       </template>
 
-      <el-empty v-else-if="!loading" description="问卷不存在或未发布" />
+      <el-empty v-else description="问卷不存在或未发布" />
     </div>
 
     <el-dialog v-model="submitted" title="提交成功" width="360px" :show-close="false">

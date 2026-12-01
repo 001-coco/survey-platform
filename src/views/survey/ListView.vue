@@ -17,36 +17,40 @@
       <el-button type="primary" @click="$router.push('/editor')">新建问卷</el-button>
     </div>
 
-    <el-table :data="list" v-loading="loading" border>
-      <el-table-column prop="title" label="标题" min-width="180" />
-      <el-table-column label="状态" width="100">
-        <template #default="{ row }">
-          <el-tag :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="answerCount" label="回收量" width="90" />
-      <el-table-column label="更新时间" width="180">
-        <template #default="{ row }">{{ formatTime(row.updatedAt) }}</template>
-      </el-table-column>
-      <el-table-column label="操作" width="320">
-        <template #default="{ row }">
-          <el-button link @click="$router.push(`/editor/${row.id}`)">编辑</el-button>
-          <el-button link @click="handleToggle(row)">{{ row.status === 'published' ? '停止' : '发布' }}</el-button>
-          <el-button link @click="$router.push(`/stats/${row.id}`)">数据</el-button>
-          <el-button link @click="copyLink(row)">复制链接</el-button>
-          <el-button link type="danger" v-permission="'admin'" @click="handleDelete(row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+    <el-skeleton :loading="loading" animated :rows="6" class="list-skeleton" />
 
-    <el-pagination
-      style="margin-top: 12px; justify-content: flex-end"
-      layout="total, prev, pager, next"
-      :total="total"
-      :current-page="query.page"
-      :page-size="query.size"
-      @current-change="handlePageChange"
-    />
+    <template v-if="!loading">
+      <el-table :data="list" border>
+        <el-table-column prop="title" label="标题" min-width="180" />
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="statusType(row.status)">{{ statusText(row.status) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="answerCount" label="回收量" width="90" />
+        <el-table-column label="更新时间" width="180">
+          <template #default="{ row }">{{ formatTime(row.updatedAt) }}</template>
+        </el-table-column>
+        <el-table-column label="操作" width="320">
+          <template #default="{ row }">
+            <el-button link @click="$router.push(`/editor/${row.id}`)">编辑</el-button>
+            <el-button link @click="handleToggle(row)">{{ row.status === 'published' ? '停止' : '发布' }}</el-button>
+            <el-button link @click="$router.push(`/stats/${row.id}`)">数据</el-button>
+            <el-button link @click="copyLink(row)">复制链接</el-button>
+            <el-button link type="danger" v-permission="'admin'" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+
+      <el-pagination
+        style="margin-top: 12px; justify-content: flex-end"
+        layout="total, prev, pager, next"
+        :total="total"
+        :current-page="query.page"
+        :page-size="query.size"
+        @current-change="handlePageChange"
+      />
+    </template>
   </div>
 </template>
 
