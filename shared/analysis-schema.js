@@ -14,12 +14,13 @@ export const ANALYSIS_SCHEMA = {
       type: 'array',
       items: {
         type: 'object',
-        required: ['name', 'count', 'percentage', 'sentiment', 'representative_answers'],
+        required: ['name', 'count', 'percentage', 'sentiment', 'evidence_ids', 'representative_answers'],
         properties: {
           name: { type: 'string' },
           count: { type: 'number' },
           percentage: { type: 'number' },
           sentiment: { enum: SENTIMENTS },
+          evidence_ids: { type: 'array', items: { type: 'string' } },
           representative_answers: { type: 'array', items: { type: 'string' } }
         }
       }
@@ -45,10 +46,18 @@ export function validateRawAnalysis(payload) {
       return
     }
     if (typeof theme.name !== 'string' || !theme.name.trim()) errors.push(`themes[${index}].name 不能为空`)
+    if (!Array.isArray(theme.evidence_ids)) {
+      errors.push(`themes[${index}].evidence_ids 必须是数组`)
+    } else if (theme.evidence_ids.some((id) => typeof id !== 'string')) {
+      errors.push(`themes[${index}].evidence_ids 必须为字符串数组`)
+    }
     if (!Array.isArray(theme.representative_answers)) {
       errors.push(`themes[${index}].representative_answers 必须是数组`)
-    } else if (theme.representative_answers.some((a) => typeof a !== 'string')) {
-      errors.push(`themes[${index}].representative_answers 必须为字符串数组`)
+    } else if (theme.representative_answers.some((a) => {
+      const text = typeof a === 'string' ? a : a?.text
+      return typeof text !== 'string'
+    })) {
+      errors.push(`themes[${index}].representative_answers 必须为字符串或含 text 的对象`)
     }
     if (!SENTIMENTS.includes(theme.sentiment)) {
       errors.push(`themes[${index}].sentiment 必须是 ${SENTIMENTS.join(' / ')}`)

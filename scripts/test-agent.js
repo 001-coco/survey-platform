@@ -58,10 +58,16 @@ for (let run = 0; run < 3; run += 1) {
   assert.ok(Math.abs(totalPercent - 100) <= 1, `第 ${run + 1} 次比例总和异常：${totalPercent}`)
 
   result.themes.forEach((theme) => {
+    assert.ok(Array.isArray(theme.evidence_ids), '主题缺少 evidence_ids')
+    theme.evidence_ids.forEach((id) => {
+      assert.ok(id.startsWith('a_test_'), `发现伪造回答 ID：${id}`)
+    })
     theme.representative_answers.forEach((quote) => {
-      assert.ok(textSet.has(quote), `发现编造原文：${quote}`)
+      const text = typeof quote === 'string' ? quote : quote.text
+      assert.ok(textSet.has(text), `发现编造原文：${text}`)
     })
   })
+  assert.equal(result.evidence_check.rejected_count, 0, '正常数据不应有被拒绝的引用')
   results.push(result)
 }
 

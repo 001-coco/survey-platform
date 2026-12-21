@@ -13,6 +13,7 @@
     "test:core": "node scripts/test-core.js",
     "test:data": "node scripts/test-data.js",
     "test:agent": "node scripts/test-agent.js",
+    "test:evidence": "node scripts/test-evidence.js",
     "migrate:db": "node scripts/migrate-json-to-sqlite.js"
   },
   "dependencies": {
