@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "server": "node server/index.js",
     "dev:all": "concurrently -n web,api -c cyan,magenta \"npm:dev\" \"npm:server\"",
-    "test:core": "node scripts/test-core.js"
+    "test:core": "node scripts/test-core.js",
+    "test:data": "node scripts/test-data.js",
+    "migrate:db": "node scripts/migrate-json-to-sqlite.js"
   },
   "dependencies": {
     "axios": "^1.21.1",

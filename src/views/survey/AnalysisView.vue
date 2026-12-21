@@ -1,0 +1,123 @@
+<template>
+  <div class="page">
+    <div class="analysis__bar">
+      <el-page-header @back="$router.back()" />
+      <h3>{{ title }}</h3>
+      <el-tag type="success">共 {{ analysis?.totalAnswers || 0 }} 份答案</el-tag>
+      <span class="grow"></span>
+      <span class="tag">原始数据视图 · 暂不做 AI 总结</span>
+    </div>
+
+    <el-card shadow="never">
+      <template #header>
+        <b>导入测试数据</b>
+        <span class="hint">CSV 第一行为题目 id；JSON 传答案数组</span>
+      </template>
+      <div class="import__row">
+        <input ref="fileInput" type="file" accept=".csv,.json" class="import__file" @change="onFileChange" />
+        <el-button type="primary" :loading="importing" :disabled="!selectedFile" @click="doImport">
+          导入
+        </el-button>
+        <el-tag v-if="importResult" :type="importResult.failed ? 'warning' : 'success'">
+          成功 {{ importResult.imported }} 份，失败 {{ importResult.failed }} 份
+        </el-tag>
+      </div>
+      <div v-if="errors.length" class="errors">
+        <div v-for="(item, i) in errors" :key="i" class="error__line">第 {{ item.row }} 行：{{ item.message }}</div>
+      </div>
+    </el-card>
+
+    <el-card v-loading="loading" shadow="never" style="margin-top: 12px">
+      <template #header><b>开放题回答</b></template>
+      <el-empty v-if="!openQuestions.length" description="这份问卷没有开放题" />
+      <div v-for="question in openQuestions" :key="question.questionId" class="question">
+        <div class="question__head">
+          <b>{{ question.title }}</b>
+          <span>有效 {{ question.validCount }} 条 · 覆盖率 {{ Math.round(question.coverage * 100) }}%</span>
+        </div>
+        <div v-if="!question.answers.length" class="empty">暂无文本回答</div>
+        <div v-for="answer in question.answers" :key="answer.answerId" class="answer">
+          <span class="answer__id">{{ answer.answerId }}</span>
+          <span class="answer__text">{{ answer.text }}</span>
+        </div>
+      </div>
+    </el-card>
+  </div>
+</template>
+
+<script setup>
+import { computed, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { getAnalysis, getSurvey, importAnswers } from '@/api/survey'
+
+const route = useRoute()
+const loading = ref(false)
+const importing = ref(false)
+const analysis = ref(null)
+const title = ref('')
+const selectedFile = ref(null)
+const importResult = ref(null)
+const fileInput = ref(null)
+
+const openQuestions = computed(() => analysis.value?.openQuestions || [])
+const errors = computed(() => importResult.value?.errors || [])
+
+async function load() {
+  loading.value = true
+  try {
+    const [survey, data] = await Promise.all([
+      getSurvey(route.params.id),
+      getAnalysis(route.params.id)
+    ])
+    title.value = survey.title
+    analysis.value = data
+  } finally {
+    loading.value = false
+  }
+}
+
+function onFileChange(event) {
+  selectedFile.value = event.target.files?.[0] || null
+  importResult.value = null
+}
+
+async function doImport() {
+  if (!selectedFile.value) return
+  importing.value = true
+  try {
+    const text = await selectedFile.value.text()
+    const isCsv = selectedFile.value.name.toLowerCase().endsWith('.csv')
+    const result = await importAnswers(route.params.id, isCsv ? text : JSON.parse(text), isCsv ? 'csv' : 'json')
+    importResult.value = result
+    ElMessage.success(`导入完成：成功 ${result.imported} 份`)
+    await load()
+    if (fileInput.value) fileInput.value.value = ''
+    selectedFile.value = null
+  } catch (error) {
+    ElMessage.error(error.message || '导入失败')
+  } finally {
+    importing.value = false
+  }
+}
+
+onMounted(load)
+</script>
+
+<style scoped>
+.analysis__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.analysis__bar h3 { font-size: 16px; }
+.grow { flex: 1; }
+.hint { margin-left: 10px; font-size: 12px; color: #909399; }
+.import__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.import__file { font-size: 12px; }
+.errors { margin-top: 10px; color: #e6a23c; font-size: 12px; }
+.question { padding: 10px 0; border-bottom: 1px solid #eef0f3; }
+.question:last-child { border-bottom: 0; }
+.question__head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 6px; }
+.question__head span { color: #909399; }
+.empty { color: #909399; font-size: 12px; padding: 6px 0; }
+.answer { display: flex; gap: 8px; font-size: 13px; padding: 5px 0; }
+.answer__id { color: #a8abb2; font-size: 11px; min-width: 96px; }
+.answer__text { flex: 1; }
+</style>

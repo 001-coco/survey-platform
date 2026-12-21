@@ -34,6 +34,21 @@ export function getStats(id) {
   return request.get(`/surveys/${id}/stats`)
 }
 
+/** 开放题原始数据视图 */
+export function getAnalysis(id) {
+  return request.get(`/surveys/${id}/analysis`)
+}
+
+/** 导入测试数据：format 为 csv 时直接发送原始文本 */
+export function importAnswers(id, payload, format = 'json') {
+  if (format === 'csv') {
+    return request.post(`/surveys/${id}/answers/import`, payload, {
+      headers: { 'Content-Type': 'text/csv' }
+    })
+  }
+  return request.post(`/surveys/${id}/answers/import`, payload)
+}
+
 /* ------- 填写端公开接口（不带 token，走 /api/public） ------- */
 export function getPublicSurvey(id) {
   return request.get(`/public/surveys/${id}`)

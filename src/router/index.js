@@ -40,6 +40,12 @@ const routes = [
         name: 'Stats',
         component: () => import('@/views/survey/StatsView.vue'),
         meta: { title: '数据回收', auth: true }
+      },
+      {
+        path: 'analysis/:id',
+        name: 'Analysis',
+        component: () => import('@/views/survey/AnalysisView.vue'),
+        meta: { title: '开放题分析', auth: true }
       }
     ]
   }

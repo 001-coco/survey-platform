@@ -5,6 +5,7 @@
       <h3>{{ title }}</h3>
       <el-tag type="success">共回收 {{ stats?.total || 0 }} 份</el-tag>
       <span class="grow"></span>
+      <el-button type="primary" link @click="$router.push(`/analysis/${route.params.id}`)">开放题分析 / 导入</el-button>
       <span class="tag">Echarts引入柱状图，折线图</span>
     </div>
 

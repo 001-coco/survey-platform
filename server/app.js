@@ -17,46 +17,26 @@
  *   POST   /api/surveys/:id/answers
  *   GET    /api/surveys/:id/answers
  *   GET    /api/surveys/:id/stats
+ *   GET    /api/surveys/:id/analysis
+ *   POST   /api/surveys/:id/answers/import
  *   GET    /api/public/surveys/:id
  */
 import express from 'express'
 import cors from 'cors'
-import fs from 'node:fs'
-import path from 'node:path'
 import crypto from 'node:crypto'
-import { fileURLToPath } from 'node:url'
+import * as store from './store.js'
+import {
+  TEXT_TYPES,
+  validateSurvey,
+  validateForPublish,
+  validateAnswerInput,
+  normalizeAnswer,
+  toTextAnswers,
+  csvToAnswers,
+  jsonToAnswers
+} from '../shared/survey-schema.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-
-/* 数据文件位置：
-   - 显式配置 DB_FILE 时用它（Render / 自建服务器）
-   - Vercel 的运行时唯一可写目录是 /tmp，且实例回收后数据会重置
-   - 本地开发落在 server/db.json */
-const DB_FILE = process.env.DB_FILE || (process.env.VERCEL ? '/tmp/db.json' : path.join(__dirname, 'db.json'))
-
-/* ---------------- 存储层 ---------------- */
-function defaultDB() {
-  return {
-    users: [{ id: 'u1', username: 'admin', password: 'admin123', role: 'admin' }],
-    surveys: [],
-    answers: []
-  }
-}
-
-function readDB() {
-  if (!fs.existsSync(DB_FILE)) {
-    const db = defaultDB()
-    fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2))
-    return db
-  }
-  return JSON.parse(fs.readFileSync(DB_FILE, 'utf-8'))
-}
-
-function writeDB(db) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(db, null, 2))
-}
-
-let db = readDB()
+const DEFAULT_USERS = [{ id: 'u1', username: 'admin', password: 'admin123', role: 'admin' }]
 
 /* ---------------- 鉴权：手写极简 JWT ---------------- */
 const SECRET = 'mini-survey-secret'
@@ -111,41 +91,6 @@ function fail(res, message, code = 400, status = 400) {
   res.status(status).json({ code, message })
 }
 
-/** 后端二次校验：前端校验只是体验，可以被绕过 */
-function validateSurvey(payload) {
-  if (!payload || typeof payload.title !== 'string' || !payload.title.trim()) {
-    return '标题不能为空'
-  }
-  if (!Array.isArray(payload.questions)) return '题目必须是数组'
-  const allowTypes = ['input', 'textarea', 'radio', 'checkbox']
-  for (const q of payload.questions) {
-    if (!q.id || !q.title) return '题目必须包含 id 与 title'
-    if (!allowTypes.includes(q.type)) return `不支持的题型：${q.type}`
-    if ((q.type === 'radio' || q.type === 'checkbox') && (!Array.isArray(q.options) || q.options.length === 0)) {
-      return `选择题「${q.title}」必须配置选项`
-    }
-  }
-  return null
-}
-
-function validateAnswer(survey, data) {
-  const result = {}
-  for (const q of survey.questions) {
-    const value = data[q.id]
-    const isEmpty =
-      value === undefined ||
-      value === null ||
-      value === '' ||
-      (Array.isArray(value) && value.length === 0)
-
-    if (q.required && isEmpty) {
-      return { error: `「${q.title}」为必填项` }
-    }
-    result[q.id] = value ?? (q.type === 'checkbox' ? [] : '')
-  }
-  return { data: result }
-}
-
 /* ---------------- 应用 ---------------- */
 const app = express()
 /* CORS 白名单：ALLOWED_ORIGINS=https://xxx.pages.dev,http://localhost:5173
@@ -179,7 +124,7 @@ app.use((req, res, next) => {
 /* 登录 */
 app.post('/api/auth/login', (req, res) => {
   const { username, password } = req.body || {}
-  const user = db.users.find((u) => u.username === username && u.password === password)
+  const user = DEFAULT_USERS.find((u) => u.username === username && u.password === password)
   if (!user) return fail(res, '用户名或密码错误', 401, 401)
 
   // 双 token：access 短（2 分钟）、refresh 长（24h）
@@ -193,7 +138,7 @@ app.post('/api/auth/refresh', (req, res) => {
   const payload = verifyToken(req.body?.refreshToken)
   if (!payload || payload.typ !== 'refresh') return fail(res, '登录已过期，请重新登录', 401, 401)
 
-  const user = db.users.find((u) => u.id === payload.userId)
+  const user = DEFAULT_USERS.find((u) => u.id === payload.userId)
   if (!user) return fail(res, '用户不存在', 401, 401)
 
   const token = signToken({ userId: user.id, username: user.username, role: user.role, typ: 'access' }, ACCESS_TTL)
@@ -203,7 +148,7 @@ app.post('/api/auth/refresh', (req, res) => {
 /* 问卷列表：分页 + 关键词 + 状态筛选 */
 app.get('/api/surveys', authMiddleware, (req, res) => {
   const { page = '1', size = '10', keyword = '', status = '' } = req.query
-  let list = db.surveys.filter((s) => s.creatorId === req.user.userId)
+  let list = store.listSurveys().filter((s) => s.creatorId === req.user.userId)
 
   if (keyword) list = list.filter((s) => s.title.includes(keyword))
   if (status) list = list.filter((s) => s.status === status)
@@ -212,7 +157,7 @@ app.get('/api/surveys', authMiddleware, (req, res) => {
   const start = (Number(page) - 1) * Number(size)
   const paged = list
     .slice(start, start + Number(size))
-    .map((s) => ({ ...s, answerCount: db.answers.filter((a) => a.surveyId === s.id).length }))
+    .map((s) => ({ ...s, answerCount: store.countAnswers(s.id) }))
 
   ok(res, { list: paged, total, page: Number(page), size: Number(size) })
 })
@@ -232,22 +177,21 @@ app.post('/api/surveys', authMiddleware, (req, res) => {
     createdAt: Date.now(),
     updatedAt: Date.now()
   }
-  db.surveys.unshift(survey)
-  writeDB(db)
+  store.saveSurvey(survey)
   ok(res, survey)
 })
 
 /* 详情（问卷本身，后台编辑用） */
 app.get('/api/surveys/:id', authMiddleware, (req, res) => {
-  const survey = db.surveys.find((s) => s.id === req.params.id && s.creatorId === req.user.userId)
-  if (!survey) return fail(res, '问卷不存在', 404, 404)
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
   ok(res, survey)
 })
 
 /* 更新 */
 app.put('/api/surveys/:id', authMiddleware, (req, res) => {
-  const survey = db.surveys.find((s) => s.id === req.params.id && s.creatorId === req.user.userId)
-  if (!survey) return fail(res, '问卷不存在', 404, 404)
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
 
   const err = validateSurvey({ ...survey, ...req.body })
   if (err) return fail(res, err, 422)
@@ -258,62 +202,63 @@ app.put('/api/surveys/:id', authMiddleware, (req, res) => {
     questions: req.body.questions ?? survey.questions,
     updatedAt: Date.now()
   })
-  writeDB(db)
+  store.saveSurvey(survey)
   ok(res, survey)
 })
 
 /* 删除（连同答卷一起删） */
 app.delete('/api/surveys/:id', authMiddleware, (req, res) => {
-  const idx = db.surveys.findIndex((s) => s.id === req.params.id && s.creatorId === req.user.userId)
-  if (idx === -1) return fail(res, '问卷不存在', 404, 404)
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
 
-  db.surveys.splice(idx, 1)
-  db.answers = db.answers.filter((a) => a.surveyId !== req.params.id)
-  writeDB(db)
+  store.deleteSurvey(req.params.id)
   ok(res, null)
 })
 
 /* 发布 / 停止 */
 app.post('/api/surveys/:id/publish', authMiddleware, (req, res) => {
-  const survey = db.surveys.find((s) => s.id === req.params.id && s.creatorId === req.user.userId)
-  if (!survey) return fail(res, '问卷不存在', 404, 404)
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
 
+  if (survey.status !== 'published') {
+    const err = validateForPublish(survey)
+    if (err) return fail(res, err, 422)
+  }
   survey.status = survey.status === 'published' ? 'stopped' : 'published'
   survey.updatedAt = Date.now()
-  writeDB(db)
+  store.saveSurvey(survey)
   ok(res, survey)
 })
 
 /* 提交答卷（公开接口，无需登录） */
 app.post('/api/surveys/:id/answers', (req, res) => {
-  const survey = db.surveys.find((s) => s.id === req.params.id)
+  const survey = store.getSurvey(req.params.id)
   if (!survey) return fail(res, '问卷不存在', 404, 404)
   if (survey.status !== 'published') return fail(res, '问卷未发布或已停止', 403, 403)
 
-  const { error, data } = validateAnswer(survey, req.body?.data || {})
+  const { error, data } = validateAnswerInput(survey, req.body?.data || {})
   if (error) return fail(res, error, 422)
 
-  const answer = { id: uid('a'), surveyId: survey.id, data, submittedAt: Date.now() }
-  db.answers.push(answer)
-  writeDB(db)
+  const answer = normalizeAnswer(survey, { data })
+  store.saveAnswer(answer)
   ok(res, answer)
 })
 
 /* 答卷列表 */
 app.get('/api/surveys/:id/answers', authMiddleware, (req, res) => {
-  const survey = db.surveys.find((s) => s.id === req.params.id && s.creatorId === req.user.userId)
-  if (!survey) return fail(res, '问卷不存在', 404, 404)
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
 
-  const list = db.answers.filter((a) => a.surveyId === survey.id)
+  const list = store.listAnswers(survey.id)
   ok(res, { list, total: list.length })
 })
 
 /* 统计分析 */
 app.get('/api/surveys/:id/stats', authMiddleware, (req, res) => {
-  const survey = db.surveys.find((s) => s.id === req.params.id && s.creatorId === req.user.userId)
-  if (!survey) return fail(res, '问卷不存在', 404, 404)
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
 
-  const list = db.answers.filter((a) => a.surveyId === survey.id)
+  const list = store.listAnswers(survey.id)
 
   // 按天聚合回收量
   const trendMap = new Map()
@@ -351,10 +296,59 @@ app.get('/api/surveys/:id/stats', authMiddleware, (req, res) => {
   ok(res, { total: list.length, trend, questionStats })
 })
 
+/* CSV / JSON 导入 */
+const csvParser = express.text({ type: 'text/csv', limit: '2mb' })
+
+app.post('/api/surveys/:id/answers/import', authMiddleware, csvParser, (req, res) => {
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
+
+  const contentType = String(req.headers['content-type'] || '')
+  const result = contentType.includes('text/csv')
+    ? csvToAnswers(req.body || '', survey)
+    : jsonToAnswers(req.body, survey)
+
+  if (result.errors.length && !result.answers.length) {
+    return fail(res, result.errors[0].message, 422)
+  }
+
+  const imported = store.saveAnswers(result.answers)
+  ok(res, {
+    total: result.answers.length + result.errors.length,
+    imported,
+    failed: result.errors.length,
+    errors: result.errors
+  })
+})
+
+/* 开放题原始数据视图：为后续洞察报告提供可验证数据 */
+app.get('/api/surveys/:id/analysis', authMiddleware, (req, res) => {
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
+
+  const answers = store.listAnswers(survey.id)
+  const openQuestions = (survey.questions || [])
+    .filter((q) => TEXT_TYPES.includes(q.type))
+    .map((q) => {
+      const texts = answers.flatMap((a) =>
+        toTextAnswers(a, survey).filter((item) => item.questionId === q.id)
+      )
+      return {
+        questionId: q.id,
+        title: q.title,
+        validCount: texts.length,
+        coverage: answers.length ? Number((texts.length / answers.length).toFixed(4)) : 0,
+        answers: texts.map(({ answerId, submittedAt, text }) => ({ answerId, submittedAt, text }))
+      }
+    })
+
+  ok(res, { surveyId: survey.id, totalAnswers: answers.length, openQuestions })
+})
+
 /* 填写端拉取问卷（公开，只返回已发布的） */
 app.get('/api/public/surveys/:id', (req, res) => {
-  const survey = db.surveys.find((s) => s.id === req.params.id && s.status === 'published')
-  if (!survey) return fail(res, '问卷不存在或未发布', 404, 404)
+  const survey = store.getSurvey(req.params.id)
+  if (!survey || survey.status !== 'published') return fail(res, '问卷不存在或未发布', 404, 404)
   ok(res, { id: survey.id, title: survey.title, desc: survey.desc, questions: survey.questions })
 })
 
