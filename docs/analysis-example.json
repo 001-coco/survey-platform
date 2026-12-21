@@ -1,0 +1,50 @@
+{
+  "summary": "本次共收到 20 条开放题反馈，主要集中在服务态度与活动安排两方面：正面评价较多，同时有部分用户希望增加场次。",
+  "themes": [
+    {
+      "name": "服务态度好",
+      "count": 8,
+      "percentage": 40,
+      "sentiment": "positive",
+      "representative_answers": [
+        "工作人员很耐心，态度很好",
+        "服务很周到，点个赞"
+      ]
+    },
+    {
+      "name": "增加活动场次",
+      "count": 6,
+      "percentage": 30,
+      "sentiment": "neutral",
+      "representative_answers": [
+        "希望下次能多安排几场",
+        "建议增加周末的场次"
+      ]
+    },
+    {
+      "name": "等待时间偏长",
+      "count": 4,
+      "percentage": 20,
+      "sentiment": "negative",
+      "representative_answers": [
+        "签到排队等了很久，有点失望",
+        "希望加快入场速度"
+      ]
+    },
+    {
+      "name": "场地体验",
+      "count": 2,
+      "percentage": 10,
+      "sentiment": "neutral",
+      "representative_answers": [
+        "场地不太方便找"
+      ]
+    }
+  ],
+  "meta": {
+    "totalAnswers": 20,
+    "assignedAnswers": 20,
+    "source": "ai",
+    "model": "hy4"
+  }
+}

@@ -23,9 +23,9 @@ const emit = defineEmits(['add', 'dragNew'])
 
 function onDragStart(event, type) {
   // dataTransfer 里带上标记，画布 drop 时区分「新增」还是「移动」
-  event.dataTransfer.setData(
+  event.dataTransfer.setData(//要穿入两个参数，且第二个参数必须是字符串
     'application/x-survey',
-    JSON.stringify({ kind: 'new', type })
+    JSON.stringify({ kind: 'new', type })//处理第二个参数，使用JSON.stringify将对象转换为字符串类型。kind表示移动还是新增，type表示从哪个位置来的
   )
   event.dataTransfer.effectAllowed = 'copy'
   emit('dragNew', type)

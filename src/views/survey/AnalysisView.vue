@@ -5,8 +5,34 @@
       <h3>{{ title }}</h3>
       <el-tag type="success">共 {{ analysis?.totalAnswers || 0 }} 份答案</el-tag>
       <span class="grow"></span>
-      <span class="tag">原始数据视图 · 暂不做 AI 总结</span>
+      <el-button type="primary" :loading="analyzing" @click="doAnalyze">生成分析</el-button>
     </div>
+
+    <el-card v-if="analysisResult" v-loading="analyzing" shadow="never" style="margin-bottom: 12px">
+      <template #header>
+        <b>可验证的反馈洞察</b>
+        <span class="hint">
+          {{ analysisResult.meta?.source === 'ai' ? `模型：${analysisResult.meta.model}` : '本地分析（未配置 API Key）' }}
+          · {{ analysisResult.meta?.totalAnswers || 0 }} 条有效回答
+        </span>
+      </template>
+      <div class="summary">{{ analysisResult.summary }}</div>
+      <div v-for="theme in analysisResult.themes" :key="theme.name" class="theme">
+        <div class="theme__head">
+          <b>{{ theme.name }}</b>
+          <el-tag :type="sentimentType(theme.sentiment)" size="small">{{ sentimentLabel(theme.sentiment) }}</el-tag>
+          <span class="theme__stat">{{ theme.count }} 条 · {{ theme.percentage }}%</span>
+        </div>
+        <div class="theme__bar">
+          <div class="theme__bar-fill" :style="{ width: theme.percentage + '%' }"></div>
+        </div>
+        <div class="theme__quotes">
+          <div class="quotes__label">代表原文</div>
+          <div v-for="(quote, i) in theme.representative_answers" :key="i" class="quote">“{{ quote }}”</div>
+          <div v-if="!theme.representative_answers.length" class="quote quote--empty">该主题暂无可核对的原文</div>
+        </div>
+      </div>
+    </el-card>
 
     <el-card shadow="never">
       <template #header>
@@ -49,12 +75,14 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { getAnalysis, getSurvey, importAnswers } from '@/api/survey'
+import { getAnalysis, getSurvey, importAnswers, runAnalysis } from '@/api/survey'
 
 const route = useRoute()
 const loading = ref(false)
 const importing = ref(false)
 const analysis = ref(null)
+const analysisResult = ref(null)
+const analyzing = ref(false)
 const title = ref('')
 const selectedFile = ref(null)
 const importResult = ref(null)
@@ -80,6 +108,26 @@ async function load() {
 function onFileChange(event) {
   selectedFile.value = event.target.files?.[0] || null
   importResult.value = null
+}
+
+function sentimentType(value) {
+  return { positive: 'success', negative: 'danger', neutral: 'info' }[value] || 'info'
+}
+
+function sentimentLabel(value) {
+  return { positive: '正面', negative: '负面', neutral: '中性' }[value] || '中性'
+}
+
+async function doAnalyze() {
+  analyzing.value = true
+  try {
+    analysisResult.value = await runAnalysis(route.params.id)
+    ElMessage.success('分析完成')
+  } catch (error) {
+    ElMessage.error(error.message || '分析失败')
+  } finally {
+    analyzing.value = false
+  }
 }
 
 async function doImport() {
@@ -112,6 +160,17 @@ onMounted(load)
 .import__row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .import__file { font-size: 12px; }
 .errors { margin-top: 10px; color: #e6a23c; font-size: 12px; }
+.summary { font-size: 13px; color: #303133; line-height: 1.7; margin-bottom: 12px; padding: 10px; background: #f8f9fb; border-radius: 4px; }
+.theme { padding: 10px 0; border-bottom: 1px solid #eef0f3; }
+.theme:last-child { border-bottom: 0; }
+.theme__head { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.theme__stat { margin-left: auto; color: #909399; font-size: 12px; }
+.theme__bar { height: 6px; background: #eef0f3; border-radius: 3px; margin: 8px 0; }
+.theme__bar-fill { height: 100%; background: #4f46e5; border-radius: 3px; }
+.theme__quotes { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.quotes__label { font-size: 12px; font-weight: 600; color: #4f46e5; }
+.quote { font-size: 13px; color: #303133; padding: 7px 10px; background: #f5f7fa; border-left: 3px solid #4f46e5; border-radius: 2px; }
+.quote--empty { color: #909399; border-left-color: #dcdfe6; }
 .question { padding: 10px 0; border-bottom: 1px solid #eef0f3; }
 .question:last-child { border-bottom: 0; }
 .question__head { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 6px; }

@@ -8,10 +8,11 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "server": "node server/index.js",
+    "server": "node --env-file-if-exists=.env.local server/index.js",
     "dev:all": "concurrently -n web,api -c cyan,magenta \"npm:dev\" \"npm:server\"",
     "test:core": "node scripts/test-core.js",
     "test:data": "node scripts/test-data.js",
+    "test:agent": "node scripts/test-agent.js",
     "migrate:db": "node scripts/migrate-json-to-sqlite.js"
   },
   "dependencies": {

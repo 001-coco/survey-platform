@@ -119,7 +119,6 @@ const emit = defineEmits(['beforeEdit'])
 /**
  * 只允许依赖「排在自己前面的题」。
  * 这样依赖图天然是有向无环的（DAG），不会出现循环引用。
- * 面试可补充：如果放开顺序限制，需要在保存时做环检测（DFS 三色标记法）。
  */
 const availableDepends = computed(() => {
   if (!props.question) return []

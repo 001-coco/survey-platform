@@ -19,12 +19,14 @@
  *   GET    /api/surveys/:id/stats
  *   GET    /api/surveys/:id/analysis
  *   POST   /api/surveys/:id/answers/import
+ *   POST   /api/analyze
  *   GET    /api/public/surveys/:id
  */
 import express from 'express'
 import cors from 'cors'
 import crypto from 'node:crypto'
 import * as store from './store.js'
+import { analyzeSurvey } from './agent.js'
 import {
   TEXT_TYPES,
   validateSurvey,
@@ -343,6 +345,24 @@ app.get('/api/surveys/:id/analysis', authMiddleware, (req, res) => {
     })
 
   ok(res, { surveyId: survey.id, totalAnswers: answers.length, openQuestions })
+})
+
+/* Agent 分析第一版：输入问卷 ID，返回结构化主题洞察 */
+app.post('/api/analyze', authMiddleware, async (req, res) => {
+  const surveyId = req.body?.surveyId
+  if (!surveyId) return fail(res, '缺少 surveyId', 422)
+
+  const survey = store.getSurvey(surveyId)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
+
+  try {
+    const result = await analyzeSurvey(surveyId)
+    ok(res, result)
+  } catch (error) {
+    if (error.status) return fail(res, error.message, error.status, error.status)
+    console.error(error)
+    fail(res, error.message || '分析失败', 500, 500)
+  }
 })
 
 /* 填写端拉取问卷（公开，只返回已发布的） */

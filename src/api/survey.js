@@ -39,6 +39,11 @@ export function getAnalysis(id) {
   return request.get(`/surveys/${id}/analysis`)
 }
 
+/** Agent 分析第一版：模型调用较慢，单独放宽超时 */
+export function runAnalysis(surveyId) {
+  return request.post('/analyze', { surveyId }, { timeout: 120000 })
+}
+
 /** 导入测试数据：format 为 csv 时直接发送原始文本 */
 export function importAnswers(id, payload, format = 'json') {
   if (format === 'csv') {

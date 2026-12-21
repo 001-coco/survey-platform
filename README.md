@@ -66,7 +66,7 @@ src/
   styles/index.css        页面级布局样式
 server/                   Express 后端（12 个接口）
 netlify/functions/api.js  Serverless 部署适配（Hono）
-scripts/test-core.js      14 个用例，零测试框架
+scripts/test-core.js      14 个用例
 ```
 
 ---

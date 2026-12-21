@@ -71,7 +71,8 @@ watch(
   (value) => {
     localStorage.setItem(draftKey.value, JSON.stringify(value))
     draftSaved.value = true
-    draftChannel?.postMessage({ id: route.params.id, from: tabId, value })
+    // postMessage 用结构化克隆，传不了 Vue 的响应式 Proxy，先转成普通对象
+    draftChannel?.postMessage({ id: route.params.id, from: tabId, value: JSON.parse(JSON.stringify(value)) })
   },
   { deep: true }
 )
