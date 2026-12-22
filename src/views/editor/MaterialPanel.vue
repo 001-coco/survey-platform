@@ -33,6 +33,6 @@ function onDragStart(event, type) {
 </script>
 
 <style scoped>
-h3 { margin: 0 0 4px; font-size: 14px; }
-.hint { margin: 0 0 12px; font-size: 12px; color: #909399; }
+h3 { margin: 0 0 8px; font-size: 14px; }
+.hint { margin: 0 0 16px; font-size: 12px; color: var(--text-secondary); }
 </style>

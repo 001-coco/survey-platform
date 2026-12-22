@@ -26,7 +26,7 @@ import express from 'express'
 import cors from 'cors'
 import crypto from 'node:crypto'
 import * as store from './store.js'
-import { analyzeSurvey } from './agent.js'
+import { analyzeSurvey, followupAnalysis } from './agent.js'
 import {
   TEXT_TYPES,
   validateSurvey,
@@ -356,12 +356,29 @@ app.post('/api/analyze', authMiddleware, async (req, res) => {
   if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
 
   try {
-    const result = await analyzeSurvey(surveyId)
+    const result = await analyzeSurvey(surveyId, req.body?.filter)
     ok(res, result)
   } catch (error) {
     if (error.status) return fail(res, error.message, error.status, error.status)
     console.error(error)
     fail(res, error.message || '分析失败', 500, 500)
+  }
+})
+
+/* 对分析结果继续追问 */
+app.post('/api/analyze/followup', authMiddleware, async (req, res) => {
+  const { surveyId, question } = req.body || {}
+  if (!surveyId || !question) return fail(res, '缺少 surveyId 或 question', 422)
+
+  const survey = store.getSurvey(surveyId)
+  if (!survey || survey.creatorId !== req.user.userId) return fail(res, '问卷不存在', 404, 404)
+
+  try {
+    ok(res, await followupAnalysis(surveyId, question))
+  } catch (error) {
+    if (error.status) return fail(res, error.message, error.status, error.status)
+    console.error(error)
+    fail(res, error.message || '追问失败', 500, 500)
   }
 })
 

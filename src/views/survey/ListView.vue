@@ -43,7 +43,7 @@
       </el-table>
 
       <el-pagination
-        style="margin-top: 12px; justify-content: flex-end"
+        style="margin-top: 16px; justify-content: flex-end"
         layout="total, prev, pager, next"
         :total="total"
         :current-page="query.page"
@@ -162,5 +162,5 @@ onBeforeUnmount(() => loadDebounced.cancel())
 </script>
 
 <style scoped>
-.toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+.toolbar { display: flex; gap: 8px; margin-bottom: 24px; }
 </style>

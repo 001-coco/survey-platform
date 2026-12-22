@@ -119,16 +119,18 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-.fill { min-height: 100vh; padding: 24px 12px; background: #f5f7fa; }
+.fill { min-height: 100vh; padding: 48px 16px; background: transparent; }
 .fill__card {
   max-width: 640px;
   margin: 0 auto;
-  background: #fff;
-  border-radius: 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-card);
   padding: 24px;
+  background: linear-gradient(var(--card), var(--card)) padding-box, var(--gradient-border) border-box;
+  box-shadow: var(--shadow-card);
 }
 .fill__title { font-size: 20px; margin: 0 0 8px; }
-.fill__desc { color: #606266; font-size: 14px; margin: 0 0 20px; }
-.fill__footer { margin-top: 24px; display: flex; align-items: center; gap: 12px; }
-.fill__draft { font-size: 12px; color: #909399; }
+.fill__desc { color: var(--text-secondary); font-size: 14px; margin: 0 0 24px; }
+.fill__footer { margin-top: 24px; display: flex; align-items: center; gap: 16px; }
+.fill__draft { font-size: 12px; color: var(--text-secondary); }
 </style>

@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <div class="page">
     <div class="stats__bar">
       <el-page-header @back="$router.back()" />
@@ -16,22 +16,22 @@
         :labels="trendLabels"
         :values="trendValues"
         title="每日回收量"
-        color="#4f46e5"
+        color="#C4553D"
       />
     </el-card>
 
-    <el-card v-for="question in choiceQuestions" :key="question.id" shadow="never" style="margin-top: 12px">
+    <el-card v-for="question in choiceQuestions" :key="question.id" shadow="never">
       <template #header><b>{{ question.title }}</b></template>
       <MiniChart
         type="bar"
         :labels="question.options.map((o) => o.label)"
         :values="question.options.map((o) => o.count)"
         :title="question.title"
-        color="#0b6bcb"
+        color="#C4553D"
       />
     </el-card>
 
-    <el-card v-for="question in textQuestions" :key="question.id" shadow="never" style="margin-top: 12px">
+    <el-card v-for="question in textQuestions" :key="question.id" shadow="never">
       <template #header><b>{{ question.title }}（文本回答）</b></template>
       <el-empty v-if="!question.texts.length" description="暂无回答" />
       <div v-for="(text, i) in question.texts" :key="i" class="text-item">{{ text }}</div>
@@ -75,8 +75,9 @@ onMounted(load)
 </script>
 
 <style scoped>
-.stats__bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.stats__bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
 .stats__bar h3 { font-size: 16px; }
-.text-item { padding: 7px 2px; border-bottom: 1px solid #eef0f3; font-size: 13px; }
+.text-item { padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .text-item:last-child { border: 0; }
 </style>
+

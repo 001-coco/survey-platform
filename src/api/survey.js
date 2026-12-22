@@ -39,9 +39,14 @@ export function getAnalysis(id) {
   return request.get(`/surveys/${id}/analysis`)
 }
 
-/** Agent 分析第一版：模型调用较慢，单独放宽超时 */
-export function runAnalysis(surveyId) {
-  return request.post('/analyze', { surveyId }, { timeout: 120000 })
+/** AI 分析：可按选择题筛选，模型调用较慢，单独放宽超时 */
+export function runAnalysis(surveyId, filter) {
+  return request.post('/analyze', { surveyId, filter }, { timeout: 120000 })
+}
+
+/** 对分析结果继续追问 */
+export function followupAnalysis(surveyId, question) {
+  return request.post('/analyze/followup', { surveyId, question }, { timeout: 120000 })
 }
 
 /** 导入测试数据：format 为 csv 时直接发送原始文本 */

@@ -198,15 +198,15 @@ function openFill() {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 12px;
-  background: #fff;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.92);
 }
-.editor__tip { margin-left: auto; font-size: 12px; color: #909399; }
+.editor__tip { margin-left: auto; font-size: 12px; color: var(--text-secondary); }
 .json-view {
-  background: #f5f7fa;
-  padding: 12px;
-  border-radius: 6px;
-  max-height: 460px;
+  background: var(--card-soft);
+  padding: 16px;
+  border-radius: var(--radius-control);
+  max-height: 480px;
   overflow: auto;
   font-size: 12px;
 }

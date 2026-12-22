@@ -38,8 +38,8 @@
       </div>
 
       <div class="canvas-item__tools">
-        <el-button size="small" @click.stop="emit('move', index, -1)">↑</el-button>
-        <el-button size="small" @click.stop="emit('move', index, 1)">↓</el-button>
+        <el-button size="small" @click.stop="emit('move', index, -1)" aria-label="上移">上移</el-button>
+        <el-button size="small" @click.stop="emit('move', index, 1)" aria-label="下移">下移</el-button>
         <el-button size="small" @click.stop="emit('copy', index)">复制</el-button>
         <el-button size="small" type="danger" @click.stop="emit('remove', index)">删除</el-button>
       </div>
@@ -95,9 +95,9 @@ function readPayload(event) {
 </script>
 
 <style scoped>
-h3 { margin: 0 0 4px; font-size: 14px; }
-.empty { color: #909399; font-size: 13px; padding: 24px 0; text-align: center; }
+h3 { margin: 0 0 8px; font-size: 14px; }
+.empty { color: var(--text-secondary); font-size: 14px; padding: 24px 0; text-align: center; }
 .q-title { font-size: 14px; margin-bottom: 8px; }
-.q-required { color: #f56c6c; margin-right: 2px; }
+.q-required { color: var(--danger-text); margin-right: 8px; }
 .q-preview { pointer-events: none; }
 </style>

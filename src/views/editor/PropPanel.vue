@@ -167,7 +167,7 @@ function setConditionField(field, value) {
 </script>
 
 <style scoped>
-h3 { margin: 0 0 4px; font-size: 14px; }
-.hint { font-size: 12px; color: #909399; }
-.opt-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+h3 { margin: 0 0 8px; font-size: 14px; }
+.hint { font-size: 12px; color: var(--text-secondary); }
+.opt-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 </style>

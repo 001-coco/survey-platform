@@ -75,13 +75,24 @@ export const TOOL_DEFINITIONS = [
   }
 ]
 
-/** 收集某问卷的开放题答案（带 answerId 与题目标题） */
-function collectTextAnswers(surveyId) {
+/** 按选择题筛选答案：filter = { questionId, value } */
+export function filterAnswersByChoice(answers, filter) {
+  if (!filter || !filter.questionId || filter.value === undefined || filter.value === '') return answers
+  return answers.filter((answer) => {
+    const v = answer.data?.[filter.questionId]
+    return Array.isArray(v) ? v.includes(filter.value) : v === filter.value
+  })
+}
+
+/** 收集某问卷的开放题答案（带 answerId 与题目标题），可按选择题筛选 */
+function collectTextAnswers(surveyId, filter) {
   const survey = store.getSurvey(surveyId)
   if (!survey) return []
   const questions = (survey.questions || []).filter((q) => TEXT_TYPES.includes(q.type))
   const byId = new Map(questions.map((q) => [q.id, q]))
-  return store.listAnswers(surveyId)
+  const all = store.listAnswers(surveyId)
+  const selected = filterAnswersByChoice(all, filter)
+  return selected
     .flatMap((answer) =>
       questions.map((q) => ({
         answerId: answer.id,

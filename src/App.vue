@@ -22,10 +22,10 @@ const ErrorBoundary = defineComponent({
     })
     return () =>
       error.value
-        ? h('div', { style: { padding: '32px', maxWidth: '720px', margin: '40px auto' } }, [
-            h('h2', { style: { color: '#d92d20' } }, '页面出错了，但不是白屏'),
-            h('p', { style: { color: '#5b6472' } }, String(error.value.message || error.value)),
-            h('pre', { style: { padding: '12px', background: '#f5f6f8', borderRadius: '8px', overflow: 'auto' } }, String(error.value.stack || '')),
+        ? h('div', { style: { padding: '32px', maxWidth: '720px', margin: '48px auto' } }, [
+            h('h2', { style: { color: '#C4553D' } }, '页面出错了，但不是白屏'),
+            h('p', { style: { color: '#7D756A' } }, String(error.value.message || error.value)),
+            h('pre', { style: { padding: '16px', background: '#F8F4EA', borderRadius: '12px', overflow: 'auto' } }, String(error.value.stack || '')),
             h('button', { type: 'button', onClick: () => window.location.reload() }, '刷新重试')
           ])
         : slots.default?.()

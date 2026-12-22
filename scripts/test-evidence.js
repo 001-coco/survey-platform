@@ -29,20 +29,20 @@ const cases = [
   {
     name: '案例2：引用文字与原文不符（幻觉：编造原文）',
     theme: { name: 't2', count: 1, evidence_ids: ['a_1'], representative_answers: ['工作人员非常耐心且超级棒'] },
-    expect: (r) => hasType(r.rejected, 'fakequote'),
-    expectText: '应拦截 fakequote'
+    expect: (r) => hasType(r.rejected, 'fake_quote'),
+    expectText: '应拦截 fake_quote'
   },
   {
     name: '案例3：数量与引用数不匹配（幻觉：乱报数量）',
     theme: { name: 't3', count: 99, evidence_ids: ['a_1', 'a_2'], representative_answers: [] },
-    expect: (r) => hasType(r.rejected, 'mis count'),
-    expectText: '应拦截 mis count'
+    expect: (r) => hasType(r.rejected, 'count_mismatch'),
+    expectText: '应拦截 count_mismatch'
   },
   {
     name: '案例4：引用其他问卷的回答（幻觉：跨问卷取证）',
     theme: { name: 't4', count: 1, evidence_ids: ['a_999'], representative_answers: [] },
-    expect: (r) => hasType(r.rejected, 'missurvey'),
-    expectText: '应拦截 missurvey'
+    expect: (r) => hasType(r.rejected, 'cross_survey'),
+    expectText: '应拦截 cross_survey'
   },
   {
     name: '案例5：重复引用（幻觉：同一回答数两次）',

@@ -52,8 +52,8 @@ function onChange(id, value) {
 </script>
 
 <style scoped>
-.sr-item { margin-bottom: 20px; }
+.sr-item { margin-bottom: 24px; }
 .sr-title { font-size: 14px; margin-bottom: 8px; line-height: 1.6; }
-.sr-required { color: #f56c6c; margin-right: 2px; }
-.sr-error { color: #f56c6c; font-size: 12px; margin-top: 4px; }
+.sr-required { color: var(--danger-text); margin-right: 8px; }
+.sr-error { color: var(--danger); font-size: 12px; margin-top: 8px; }
 </style>

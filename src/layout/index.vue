@@ -43,15 +43,17 @@ function handleLogout() {
 .layout { display: flex; flex-direction: column; height: 100%; }
 .layout__header {
   height: 60px;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 20px;
+  padding: 0 24px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
-.layout__logo { font-size: 18px; font-weight: 600; }
+.layout__logo { font-size: 20px; font-weight: 600; }
 .layout__body { display: flex; flex: 1; overflow: hidden; }
-.layout__aside { width: 180px; background: #fff; }
+.layout__aside { width: 200px; background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(16px); }
 .layout__main { flex: 1; overflow: auto; }
 </style>

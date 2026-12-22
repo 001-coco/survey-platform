@@ -22,7 +22,7 @@ const props = defineProps({
   labels: { type: Array, default: () => [] }, // X 轴的文字
   values: { type: Array, default: () => [] }, // 对应的数据
   title: { type: String, default: '' },
-  color: { type: String, default: '#4f46e5' }
+  color: { type: String, default: '#C4553D' }
 })
 
 const chartEl = ref(null)  // 指向上面那个 div
@@ -55,7 +55,7 @@ function render() {
         yAxis: { type: 'value' },
         series: [{
           type: 'bar', data: props.values,                 // 柱状图
-          itemStyle: { color: props.color, borderRadius: [3, 3, 0, 0] } // 柱子顶部圆角
+          itemStyle: { color: props.color, borderRadius: [6, 6, 0, 0] } // 柱子顶部圆角
         }]
       }
   chart.setOption(option, true)  // 把配置交给 ECharts，它就画出来了

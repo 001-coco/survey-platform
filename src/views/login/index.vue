@@ -51,5 +51,5 @@ async function handleLogin() {
 <style scoped>
 .login { height: 100%; display: flex; align-items: center; justify-content: center; }
 .login__card { width: 360px; padding: 24px; }
-.login__tip { margin-top: 12px; font-size: 12px; color: #909399; }
+.login__tip { margin-top: 16px; font-size: 12px; color: var(--text-secondary); }
 </style>

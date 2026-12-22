@@ -32,7 +32,8 @@ function buildPrompt(surveyId, textAnswers) {
 4. representative_answers 必须逐字复制原始文本，禁止改写、编造；
 5. sentiment 只能是 positive / negative / neutral；
 6. summary 用 1-2 句话概括，不要出现原文没有的信息；
-7. 只输出 JSON，不要 markdown 代码块，不要解释。
+7. 给出 2-4 条可执行建议，每条绑定一个主题并引用该主题的 answerId；
+8. 只输出 JSON，不要 markdown 代码块，不要解释。
 
 输出格式：
 {
@@ -47,6 +48,9 @@ function buildPrompt(surveyId, textAnswers) {
   ],
   "assignments": [
     { "answerId": "a_xxx", "themeName": "主题名" }
+  ],
+  "recommendations": [
+    { "text": "建议内容", "themeName": "关联主题", "evidence_ids": ["a_xxx"] }
   ]
 }
 
@@ -152,10 +156,17 @@ function localAnalyze(surveyId, textAnswers) {
     representative_answers: value.texts
   }))
 
+  const recommendations = [...themesMap.entries()].slice(0, 3).map(([name, value]) => ({
+    text: `针对「${name}」：结合用户反馈进一步优化相关安排。`,
+    themeName: name,
+    evidence_ids: value.ids.slice(0, 2)
+  }))
+
   return {
     summary: `共分析 ${textAnswers.length} 条开放题回答，归纳为 ${themes.length} 个主题。`,
     themes,
     assignments,
+    recommendations,
     source: 'local'
   }
 }
@@ -181,6 +192,16 @@ function buildFinalResult(raw, textAnswers) {
     .filter((theme) => theme.count > 0)
     .sort((a, b) => b.count - a.count)
 
+  // 建议：只保留引用了真实 answerId 的（证据校验同样生效）
+  const validIds = new Set(textAnswers.map((x) => x.answerId))
+  const recommendations = (raw.recommendations || [])
+    .map((r) => ({
+      text: String(r.text || '').trim(),
+      themeName: String(r.themeName || '').trim(),
+      evidence_ids: (r.evidence_ids || []).filter((id) => validIds.has(id))
+    }))
+    .filter((r) => r.text && r.evidence_ids.length)
+
   const minorityOpinions = themes.filter((t) => t.percentage / 100 < MINORITY_THRESHOLD)
   const outliers = themes.filter((t) => t.count === 1)
   const limitations = [
@@ -195,6 +216,7 @@ function buildFinalResult(raw, textAnswers) {
     summary: String(raw.summary || '').trim(),
     dimension: String(raw.dimension || '').trim(),
     themes,
+    recommendations,
     minority_opinions: minorityOpinions.map((t) => ({ name: t.name, count: t.count, percentage: t.percentage })),
     outliers: outliers.map((t) => ({ name: t.name, count: t.count, evidence_ids: t.evidence_ids })),
     limitations,
@@ -202,13 +224,13 @@ function buildFinalResult(raw, textAnswers) {
   }
 }
 
-/** 主入口 */
-export async function analyzeSurvey(surveyId) {
+/** 主入口：可按选择题筛选 filter = { questionId, value } */
+export async function analyzeSurvey(surveyId, filter) {
   const survey = store.getSurvey(surveyId)
   if (!survey) throw Object.assign(new Error('问卷不存在'), { status: 404 })
 
-  const textAnswers = collectTextAnswers(surveyId)
-  if (!textAnswers.length) throw Object.assign(new Error('该问卷没有开放题文本回答'), { status: 422 })
+  const textAnswers = collectTextAnswers(surveyId, filter)
+  if (!textAnswers.length) throw Object.assign(new Error('该筛选条件下没有开放题文本回答'), { status: 422 })
 
   let raw
   let usedFallback = false
@@ -244,7 +266,57 @@ export async function analyzeSurvey(surveyId) {
       ...report.meta,
       source: usedFallback ? 'local' : 'ai',
       model: usedFallback ? null : LLM_MODEL,
-      fallbackReason
+      fallbackReason,
+      filter: filter || null
     }
+  }
+}
+
+/** 继续追问：带着已有分析结果和原始回答，让模型回答并给出证据 ID */
+export async function followupAnalysis(surveyId, question) {
+  const survey = store.getSurvey(surveyId)
+  if (!survey) throw Object.assign(new Error('问卷不存在'), { status: 404 })
+
+  const textAnswers = collectTextAnswers(surveyId)
+  if (!textAnswers.length) throw Object.assign(new Error('该问卷没有开放题文本回答'), { status: 422 })
+
+  const lines = textAnswers
+    .map((item) => `- ID=${item.answerId} | ${item.text}`)
+    .join('\n')
+
+  const messages = [
+    { role: 'system', content: '你是问卷分析助手，只回答关于当前问卷的问题，禁止编造回答 ID 与原文。' },
+    {
+      role: 'user',
+      content: `请回答这个问题：「${question}」
+
+要求：
+1. 只输出 JSON，不要 markdown；
+2. 回答要基于下面的原始回答，不要编造；
+3. evidence_ids 列出支撑你回答的 answerId；
+4. 格式：{"answer":"...","evidence_ids":["a_xxx"]}
+
+原始回答：
+${lines}`
+    }
+  ]
+
+  let raw
+  if (!LLM_API_KEY) {
+    raw = { answer: '未配置模型，无法追问。请配置 LLM_API_KEY 后重试。', evidence_ids: [] }
+  } else {
+    const message = await callLLM(messages, false)
+    raw = parseJson(String(message.content || '').trim())
+  }
+
+  const answerMap = buildAnswerMap(surveyId, textAnswers)
+  const validIds = (raw.evidence_ids || []).filter((id) => answerMap.has(id))
+  const evidence = validIds.map((id) => ({ answerId: id, text: answerMap.get(id).text }))
+
+  return {
+    answer: String(raw.answer || '').trim(),
+    evidence_ids: validIds,
+    evidence,
+    filtered_out: (raw.evidence_ids || []).length - validIds.length
   }
 }
